@@ -2,12 +2,20 @@
 
 > **Early development — hardware and software interfaces are not stable yet.**
 
-Cellar Monitoring Probe is the Raspberry Pi device-side component of the Cellar Monitoring project. It reads environmental sensors in a cellar, packages the measurements, and securely sends them to the separate Cellar Monitoring server.
+Cellar Monitoring Probe is the Raspberry Pi device-side component of the new Cellar Monitoring (CM) system. CM succeeds the earlier Cellar-Pi project: it carries forward the useful monitoring foundation while leaving the old application and repository structure behind.
 
-This repository is intentionally independent from the server repository:
+This probe reads environmental sensors, packages the measurements, and securely sends them to the separate Cellar Monitoring server.
+
+## One system, separate components
+
+The probe and server are separate applications with clear responsibilities:
 
 - **This repository:** sensor access, local sampling, buffering, and delivery
 - **[Cellar Monitoring server](https://github.com/know4you/cellar-monitoring):** ingestion API, storage, device status, alerts, and web dashboard
+
+They share the **CM core contract**: device identity, configuration names, authentication, reading fields and units, API versions, and device-status meanings. Hardware support stays in the probe; storage and user-facing features stay in the server. Shared definitions can move into a dedicated CM core package once that contract is stable.
+
+Cellar-Pi is now a legacy reference, not a dependency or the home of new CM development.
 
 ## Easy server setup
 
@@ -115,4 +123,3 @@ The configuration tests use only the Python standard library:
 ```bash
 python -m unittest discover -s tests
 ```
-
