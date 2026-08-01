@@ -9,16 +9,53 @@ This repository is intentionally independent from the server repository:
 - **This repository:** sensor access, local sampling, buffering, and delivery
 - **[Cellar Monitoring server](https://github.com/know4you/cellar-monitoring):** ingestion API, storage, device status, alerts, and web dashboard
 
+## Easy server setup
+
+On the Raspberry Pi, run:
+
+```bash
+python configure.py
+```
+
+The guided setup asks for:
+
+1. The Cellar Monitoring server address
+2. A unique name for this probe
+3. The API key configured on the server
+4. The number of seconds between readings
+
+It then checks the server address and API key and saves a private `.env` file.
+No packages need to be installed for the setup tool.
+
+The server and probe must use the same key:
+
+```text
+Server: CELLAR_DEVICE_API_KEY=your-secret-key
+Probe:  CELLAR_DEVICE_API_KEY=your-secret-key
+```
+
+For unattended setup:
+
+```bash
+python configure.py \
+  --server-url http://cellar-monitoring.local:8000 \
+  --device-id cellar-probe-01 \
+  --interval 60
+```
+
+The API key is still requested privately. Add `--skip-test` only when the server
+is not running yet.
+
 ## Project status
 
-**Current phase:** planning and initial probe foundation
+**Current phase:** probe foundation and server connection
 
 | Area | Status | Notes |
 | --- | --- | --- |
 | Probe repository | Created | Kept separate from the server |
-| Server payload contract | Drafted | Initial JSON contract is available in the server project |
+| Guided server configuration | Working | Validates, tests, and saves probe settings |
+| Server credential check | Working | Confirms URL and key without fake readings |
 | Sensor reader | Planned | Hardware support will be confirmed against the actual probe |
-| Local configuration | Planned | Device ID, server URL, credentials, and sample interval |
 | Offline buffering | Planned | Preserve readings during network outages |
 | Secure upload | Planned | HTTPS and a revocable per-device credential |
 | Service installation | Planned | Run automatically on Raspberry Pi startup |
@@ -40,26 +77,11 @@ Environmental sensor
                  └─ Send alerts (planned)
 ```
 
-## Probe responsibilities
-
-The probe should stay small and dependable. Its responsibilities are:
-
-1. Read temperature and humidity, with optional pressure, battery, and signal information.
-2. Attach a stable device ID and UTC timestamp.
-3. Validate measurements before transmission.
-4. Upload readings at a configurable interval.
-5. Retry safely and buffer readings during server or network outages.
-6. Report enough health information for the server to identify an offline or unhealthy probe.
-
-Dashboard code, long-term history, user accounts, and alert delivery belong in the server repository.
-
 ## Provisional reading format
-
-The first server contract expects data shaped like this:
 
 ```json
 {
-  "device_id": "cellar-pi-01",
+  "device_id": "cellar-probe-01",
   "recorded_at": "2026-07-31T20:30:00Z",
   "temperature_c": 12.4,
   "humidity_percent": 68.2,
@@ -71,27 +93,14 @@ The first server contract expects data shaped like this:
 }
 ```
 
-The exact sensor model and fields will be finalized after testing with the physical probe. The probe must not place credentials in source code or commit them to Git.
-
-## Planned configuration
-
-Configuration will be provided outside the source code and will include values similar to:
-
-```text
-CELLAR_DEVICE_ID=cellar-pi-01
-CELLAR_SERVER_URL=https://monitor.example.com
-CELLAR_DEVICE_API_KEY=<secret>
-CELLAR_SAMPLE_INTERVAL_SECONDS=60
-```
-
 ## Roadmap
 
 - [x] Create a dedicated probe repository
-- [x] Define the separation between probe and server responsibilities
+- [x] Define probe and server responsibilities
+- [x] Add guided, tested server configuration
 - [ ] Confirm the Raspberry Pi model, sensor board, and wiring
 - [ ] Build a sensor-driver interface
 - [ ] Implement the first hardware reader
-- [ ] Add configuration validation
 - [ ] Upload readings to the server ingestion API
 - [ ] Add retry behavior and an on-device buffer
 - [ ] Add structured logs and probe health reporting
@@ -99,15 +108,11 @@ CELLAR_SAMPLE_INTERVAL_SECONDS=60
 - [ ] Document installation, wiring, calibration, and upgrades
 - [ ] Test recovery from power, Wi-Fi, and server outages
 
-## Development principles
+## Development
 
-- Fail safely when a sensor returns an invalid value.
-- Never lose measurements merely because the server is temporarily unavailable.
-- Keep credentials out of logs and source control.
-- Use UTC timestamps and explicit measurement units.
-- Keep probe code independent from the server implementation.
-- Prefer simple components that are easy to recover on an unattended Raspberry Pi.
+The configuration tests use only the Python standard library:
 
-## Related project
+```bash
+python -m unittest discover -s tests
+```
 
-The separate server and dashboard live at [know4you/cellar-monitoring](https://github.com/know4you/cellar-monitoring).
